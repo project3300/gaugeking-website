@@ -34,6 +34,11 @@ The homepage's **Skins & custom colours** showcase uses
 supplied image. Keep the full image visible rather than cropping its dashboard.
 The caption distinguishes phone mirroring from the native CarPlay interface.
 
+The homepage's in-lens lap-times showcase uses
+`docs/assets/screens/gk-racebox-meta-lap-times.webp`, an illustrative mockup,
+not a glasses capture. Its caption notes that the best-lap display is not
+currently available in the app.
+
 ## Meta glasses return link
 
 The static [Meta callback page](docs/meta/index.html) and
