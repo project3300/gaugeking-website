@@ -85,6 +85,7 @@
 .gk-skins-media a:focus-visible{outline:3px solid var(--brand);outline-offset:4px}
 .gk-skins-media img{display:block;width:100%;height:auto}
 .gk-skins-media figcaption{margin-top:12px;color:var(--muted);font-size:12px;line-height:1.7}
+.gk-video-wrap--portrait{width:min(100%,460px);aspect-ratio:3/4;padding-top:0}
 @media(max-width:760px){.gk-skins-showcase{grid-template-columns:1fr;gap:24px}}
 .gk-demo-videos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:28px}
 .gk-demo-videos article{min-width:0}

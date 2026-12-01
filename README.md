@@ -29,6 +29,10 @@ playback are enabled, autoplay is off, and `preload="none"` prevents downloading
 the clips until visitors choose to play them. Keep filenames in the homepage's
 video sources and poster attributes aligned when replacing clips.
 
+The braking and throttle HUD demo uses a portrait MP4 and poster in the same
+directory. It shows a braking estimate based on RaceBox longitudinal G, not
+brake pressure, together with OBD-II throttle position.
+
 The homepage's **Skins & custom colours** showcase uses
 `docs/assets/screens/gk-custom-skin-mustang.jpg`, a web-friendly copy of the
 supplied image. Keep the full image visible rather than cropping its dashboard.
