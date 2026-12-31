@@ -1,0 +1,29 @@
+{
+  "mode": "report-only",
+  "issue_writes": { "enabled": false, "mode": "not-implemented" },
+  "agent_remediation": { "enabled": false, "mode": "not-implemented" },
+  "automatic_merge": false,
+  "automatic_deploy": false,
+  "scanners": {
+    "osv_scanner": "2.8.1",
+    "osv_mode": "offline",
+    "osv_public_pypi_archive_max_bytes": 100000000,
+    "osv_public_pypi_archive_timeout_seconds": 90,
+    "semgrep_ce": "1.190.0",
+    "semgrep_rules_commit": "58d30412abfcfc47500ad2c6ffd5915741b18916",
+    "gitleaks": "8.30.1"
+  },
+  "scan_scope": {
+    "scheduled_utc": "18:53",
+    "runner": "ubuntu-latest",
+    "timeout_minutes": 15,
+    "scheduled_runs_per_day": 1,
+    "automatic_retries": 0,
+    "artifact_retention_days": 1,
+    "pull_requests": "same-repository-only",
+    "public_reporting": "completion, coverage, opaque finding-set digests only",
+    "dependency_scope": "exact direct PyPI pins only",
+    "source_scope": "root Python files and GitHub workflow YAML only",
+    "secrets_scope": "full checked-out Git history"
+  }
+}
