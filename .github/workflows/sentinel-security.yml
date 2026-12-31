@@ -1,0 +1,95 @@
+name: Sentinel Security
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '53 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sentinel-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  scan:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      SEMGREP_SEND_METRICS: 'off'
+    steps:
+      - name: Checkout source and full Git history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Checkout pinned community rules
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: semgrep/semgrep-rules
+          ref: 58d30412abfcfc47500ad2c6ffd5915741b18916
+          path: sentinel-vendor-rules
+          persist-credentials: false
+          sparse-checkout: |
+            python/lang/security
+            python/fastapi/security
+            python/requests/security
+            python/cryptography/security
+            python/jwt/security
+            yaml/github-actions/security
+
+      - name: Verify rules revision
+        run: test "$(git -C sentinel-vendor-rules rev-parse HEAD)" = '58d30412abfcfc47500ad2c6ffd5915741b18916'
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+
+      - name: Test scanner contracts
+        run: python -m unittest discover -s sentinel_tests -p 'test_*.py' -v
+
+      - name: Install pinned Semgrep CE
+        run: python -m pip install --disable-pip-version-check --retries 0 --timeout 20 --quiet semgrep==1.190.0
+
+      - name: Install checksummed scanners
+        run: |
+          set -euo pipefail
+          tools="$RUNNER_TEMP/sentinel-tools"
+          mkdir -p "$tools"
+          get() {
+            curl --fail --silent --show-error --location --max-time 90 "$1" --output "$2"
+            printf '%s  %s\n' "$3" "$2" | sha256sum --check --status
+          }
+          get https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64 "$tools/osv-scanner" 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
+          chmod +x "$tools/osv-scanner"
+          get https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz "$tools/gitleaks.tar.gz" 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          tar -xzf "$tools/gitleaks.tar.gz" -C "$tools" gitleaks
+          get https://raw.githubusercontent.com/gitleaks/gitleaks/v8.30.1/config/gitleaks.toml "$tools/gitleaks.toml" e163e53b9e7e8a8511e77271e2b323ed057759542a6d988258afe3a1fa329caf
+
+      - name: Run report-only scans
+        run: |
+          rm -f -- .gitleaksignore .semgrepignore
+          mkdir -p "$RUNNER_TEMP/sentinel-empty-ignore"
+          tools="$RUNNER_TEMP/sentinel-tools"
+          python -m sentinel_security.scan \
+            --osv "$tools/osv-scanner" \
+            --gitleaks "$tools/gitleaks" \
+            --gitleaks-config "$tools/gitleaks.toml" \
+            --ignore-path "$RUNNER_TEMP/sentinel-empty-ignore" \
+            --output "$RUNNER_TEMP/sentinel-coverage.json"
+
+      - name: Upload public-safe completion metadata only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sentinel-public-coverage
+          path: ${{ runner.temp }}/sentinel-coverage.json
+          retention-days: 1
+          if-no-files-found: ignore
